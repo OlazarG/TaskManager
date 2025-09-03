@@ -11,6 +11,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class SubTaskResponse {
+
+    @JsonProperty("sub_task_id")
+    private Integer subTaskId;
+
     @JsonProperty("sub_task_name")
     private String subTaskName;
 }

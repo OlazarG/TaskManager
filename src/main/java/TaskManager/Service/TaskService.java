@@ -4,11 +4,14 @@ import TaskManager.Dto.SubTaskRequest;
 import TaskManager.Dto.SubTaskResponse;
 import TaskManager.Dto.TaskRequest;
 import TaskManager.Dto.TaskResponse;
+import TaskManager.Mapper.SubTaskMapper;
 import TaskManager.Model.SubTaskModel;
 import TaskManager.Model.TaskModel;
 import TaskManager.Repository.TaskRepository;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.coyote.BadRequestException;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +29,7 @@ import java.util.Optional;
 @Slf4j
 public class TaskService {
     private final TaskRepository taskRepository;
+    private final SubTaskMapper subTaskMapper;
 
 // Listar todas las tareas <------
     public Page<TaskResponse> getAllTasks(Pageable pageable){
@@ -41,27 +45,27 @@ public class TaskService {
         return TaskResponse.builder()
                 .taskId(taskModel.getTaskId())
                 .taskName(taskModel.getTaskName())
-                .subTaskModelList(mapToSubTaskResponse(taskModel.getSubTasks()))
+                .subTaskModelList(subTaskMapper.mapToSubTaskResponse(taskModel.getSubTasks()))
                 .build();
     }
 
-    private List<SubTaskResponse> mapToSubTaskResponse(List<SubTaskModel> subTasks) {
-        return subTasks.stream().map(this::mapToResponseFromRequestST).toList();
-    }
-
-    private SubTaskResponse mapToResponseFromRequestST(SubTaskModel subTaskModel) {
-        return SubTaskResponse.builder( )
-                .subTaskName(subTaskModel.getSubTaskName())
-                .build();
-    }
+//    private List<SubTaskResponse> mapToSubTaskResponse(List<SubTaskModel> subTasks) {
+//        return subTasks.stream().map(this::mapToResponseFromRequestST).toList();
+//    }
+//
+//    private SubTaskResponse mapToResponseFromRequestST(SubTaskModel subTaskModel) {
+//        return SubTaskResponse.builder( )
+//                .subTaskName(subTaskModel.getSubTaskName())
+//                .build();
+//    }
 
     // Listar todas las tareas ------>
 
 
     // Crear tareas con sub tareas <-----
-    public void createTask(TaskRequest taskRequest){
+    public void createTask(TaskRequest taskRequest) throws BadRequestException {
         if (taskRequest.getTaskName().isEmpty()){
-            throw new IllegalArgumentException("The task must be have a title.");
+            throw new BadRequestException("El campo task_name no debe estar vacio");
         }
 
         TaskModel taskModel = TaskModel.builder()
@@ -97,11 +101,11 @@ public class TaskService {
     // Traer un Task por su id <--------
     public TaskResponse getTaskById(Integer taskId){
         TaskModel task = taskRepository.findById(taskId)
-                .orElseThrow(() -> new NoSuchElementException("El ID del producto ingresado no existe."));
+                .orElseThrow(() -> new RuntimeException("El ID de la tarea ingresado no existe."));
 
         return TaskResponse.builder().taskId(task.getTaskId())
                 .taskName(task.getTaskName())
-                .subTaskModelList(mapToSubTaskResponse(task.getSubTasks()))
+                .subTaskModelList(subTaskMapper.mapToSubTaskResponse(task.getSubTasks()))
                 .build();
 
     }
@@ -111,9 +115,34 @@ public class TaskService {
     // Delete un task por su id <-------
 
     public void deleteTaskById(Integer taskId){
-        taskRepository.deleteById(taskId);
+        if (taskRepository.existsById(taskId)){
+             taskRepository.deleteById(taskId);
+        }else{
+            throw new RuntimeException("El id dado no existe o ya fue eliminado");
+        }
     }
-    // Delete un task por su id ------->
 
+    // Delete  task por su id ------->
+
+
+// Update task por id <--------
+    public TaskResponse updateTaskById(Integer taskId, String taskName){
+            TaskModel taskExisting = taskRepository.findById(taskId)
+                    .orElseThrow(() -> new NoSuchElementException("No se encontro el id  ingresado"));
+
+            if (taskName != null){
+                taskExisting.setTaskName(taskName);
+            }
+
+            taskRepository.save(taskExisting);
+
+            return TaskResponse.builder()
+                    .taskId(taskExisting.getTaskId())
+                    .taskName(taskExisting.getTaskName())
+                    .subTaskModelList(subTaskMapper.mapToSubTaskResponse(taskExisting.getSubTasks()))
+                    .build();
+
+    }
+// Update task por id ---->
 
 }
