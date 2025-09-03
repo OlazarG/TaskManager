@@ -10,8 +10,12 @@ import org.springframework.data.domain.Pageable;
 import java.util.Optional;
 
 public interface TaskController {
+
     void createTask(TaskRequest taskRequest) throws BadRequestException;
+
     Page<TaskResponse> getAllTasks(Pageable pageable);
+
     TaskResponse getTaskById(Integer taskId);
+
     TaskResponse updateTaskById(Integer taskId, String taskName);
 }
