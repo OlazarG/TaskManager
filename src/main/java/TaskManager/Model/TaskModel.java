@@ -27,6 +27,9 @@ public class TaskModel {
     @JsonProperty("task")
     private String taskName;
 
+    @JsonProperty("category")
+    private String category;
+
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SubTaskModel> subTasks;
 

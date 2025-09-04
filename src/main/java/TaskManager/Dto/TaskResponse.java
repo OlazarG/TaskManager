@@ -20,6 +20,9 @@ public class TaskResponse {
     @JsonProperty("task_name")
     private String taskName;
 
+    @JsonProperty("category")
+    private String category;
+
     @JsonProperty("sub_tasks_list")
     private List<SubTaskResponse> subTaskModelList;
 }

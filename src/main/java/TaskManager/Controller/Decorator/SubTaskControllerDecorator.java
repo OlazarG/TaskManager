@@ -1,18 +1,18 @@
 package TaskManager.Controller.Decorator;
 
 import TaskManager.Controller.SubTaskController;
+import TaskManager.Dto.PaginatedResponse;
 import TaskManager.Dto.SubTaskRequest;
 import TaskManager.Dto.SubTaskResponse;
 import TaskManager.Service.SubTaskService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.apache.coyote.BadRequestException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/task/")
@@ -25,15 +25,37 @@ public class SubTaskControllerDecorator implements SubTaskController {
     @Operation(summary = "Crea una nueva sub lista de tareas", description = "Ingrese el id de la tarea y las sub lista de tareas que desea agregar")
     @PostMapping("/{id}/subtasks")
     @ResponseStatus(HttpStatus.CREATED)
-    public void createSubTask(@PathVariable("id") Integer taskId, @RequestBody SubTaskRequest subTaskRequest) throws BadRequestException {
+    public void createSubTask(@PathVariable("id") Integer taskId, @Valid @RequestBody SubTaskRequest subTaskRequest) {
         subTaskService.createSubTask(taskId,subTaskRequest);
     }
 
-    @Operation(summary = "Obtener sub lista de tareas atravez del id de una tarea", description = "Ingrese el id de la tarea")
+    @Operation(summary = "Obtener sub tareas con paginación avanzada", 
+               description = "Soporta parámetros: page, limit, sortBy, order")
     @GetMapping("/{id}/subtasks")
     @ResponseStatus(HttpStatus.OK)
+    public PaginatedResponse<SubTaskResponse> getAllSubTasks(
+            @PathVariable("id") Integer taskId,
+            
+            @Parameter(description = "Número de página (base 1)", example = "1")
+            @RequestParam(defaultValue = "1") int page,
+            
+            @Parameter(description = "Cantidad de elementos por página", example = "10")
+            @RequestParam(defaultValue = "10") int limit,
+            
+            @Parameter(description = "Campo para ordenar (id, name)", example = "name")
+            @RequestParam(required = false) String sortBy,
+            
+            @Parameter(description = "Dirección de ordenamiento (asc, desc)", example = "asc")
+            @RequestParam(defaultValue = "asc") String order) {
+        
+        return subTaskService.getAllSubTasks(taskId, page, limit, sortBy, order);
+    }
+
+    @Operation(summary = "Obtener sub tareas con paginación básica (compatibilidad)")
+    @GetMapping("/{id}/subtasks/basic")
+    @ResponseStatus(HttpStatus.OK)
     public Page<SubTaskResponse> getAllSubTasks(@PathVariable("id") Integer taskId, Pageable pageable){
-        return subTaskService.getAllSubTasks(taskId,pageable);
+        return subTaskService.getAllSubTasks(taskId, pageable);
     }
 
 
